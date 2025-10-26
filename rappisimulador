@@ -1,0 +1,110 @@
+defmodule RappiSimulador do
+  @pedidos 5
+
+  def main do
+    IO.puts(" SIMULADOR RAPPI - ENTREGAS DE PEDIDOS")
+    IO.puts("=" |> String.duplicate(50))
+
+    # Versión secuencial
+    IO.puts("\n EJECUCIÓN SECUENCIAL:")
+    {tiempo_secuencial, _} = :timer.tc(fn -> simulacion_secuencial() end)
+
+    # Versión paralela
+    IO.puts("\n EJECUCIÓN PARALELA:")
+    {tiempo_paralelo, _} = :timer.tc(fn -> simulacion_paralela() end)
+
+    # Resultados
+    IO.puts("\n" <> "=" |> String.duplicate(50))
+    IO.puts(" RESULTADOS FINALES:")
+    IO.puts("Tiempo secuencial: #{tiempo_secuencial} microsegundos")
+    IO.puts("Tiempo paralelo: #{tiempo_paralelo} microsegundos")
+
+    speedup = calcular_speedup(tiempo_secuencial, tiempo_paralelo)
+    IO.puts("Speedup: #{:erlang.float_to_binary(speedup, decimals: 2)}x")
+    IO.puts("Tiempo ahorrado: #{tiempo_secuencial - tiempo_paralelo} microsegundos")
+
+    caso_uso(speedup)
+  end
+
+  def simulacion_secuencial do
+    zonas = [
+      {" ZN", "Zona Norte", 1200},
+      {" ZC", "Zona Centro", 2500},
+      {" ZS", "Zona Sur", 3800},
+      {" ZU", "Zona Universitaria", 2000}
+    ]
+
+    IO.puts("Iniciando entregas SECUENCIALES...")
+    Enum.each(zonas, fn zona -> simular_zona(zona, @pedidos) end)
+    IO.puts("Todas las entregas secuenciales completadas. ")
+  end
+
+  def simulacion_paralela do
+    zonas = [
+      {" ZN", "Zona Norte", 1200},
+      {" ZC", "Zona Centro", 2500},
+      {" ZS", "Zona Sur", 3800},
+      {" ZU", "Zona Universitaria", 2000}
+    ]
+
+    IO.puts("Iniciando entregas PARALELAS...")
+
+    tasks = Enum.map(zonas, fn zona ->
+      Task.async(fn -> simular_zona(zona, @pedidos) end)
+    end)
+
+    # Esperar a que todas las tareas terminen (máximo 30 segundos)
+    Enum.each(tasks, &Task.await(&1, 30_000))
+
+    IO.puts("Todas las entregas paralelas completadas. ")
+  end
+
+  defp simular_zona({icono, nombre_zona, tiempo_entrega}, n_pedidos) do
+    clientes = ["Carlos", "María", "Don José", "Doña Rosa", "Pepito", "Sofía", "Camilo", "Javier"]
+    productos = ["Bandeja Paisa", "Ajiaco", "Empanadas", "Chocolate", "Café", "Gaseosa Colombiana", "Buñuelos", "Arepas"]
+
+    IO.puts("#{icono} -> (Iniciando entregas en #{nombre_zona})")
+
+    Enum.each(1..n_pedidos, fn i ->
+      :timer.sleep(tiempo_entrega)
+      cliente = Enum.random(clientes)
+      producto = Enum.random(productos)
+      IO.puts(" #{icono}-#{i}: #{producto} para #{cliente} en #{tiempo_entrega}ms")
+    end)
+
+    IO.puts(" #{icono} -> (#{nombre_zona} completada)")
+  end
+
+  defp calcular_speedup(tiempo_secuencial, tiempo_paralelo) do
+    tiempo_secuencial / tiempo_paralelo
+  end
+
+  defp caso_uso(speedup) do
+    IO.puts("\n ANÁLISIS:")
+
+    cond do
+      speedup > 3.5 ->
+        IO.puts("¡Excelente speedup! Las entregas paralelas son muy eficientes.")
+        IO.puts("Recomendación: Usar siempre repartidores en paralelo para maximizar ganancias.")
+
+      speedup > 2.0 ->
+        IO.puts("Buen speedup. La versión paralela es significativamente más rápida.")
+        IO.puts("Recomendación: Mantener estrategia paralela para horarios pico.")
+
+      speedup > 1.0 ->
+        IO.puts("Speedup moderado. Hay mejora pero podríamos optimizar más.")
+        IO.puts("Recomendación: Revisar tiempos de entrega en Zona Sur.")
+
+      true ->
+        IO.puts("Speedup bajo. Revisar implementación paralela.")
+        IO.puts("Recomendación: Verificar sincronización de tareas.")
+    end
+
+    IO.puts("\n ZONA MÁS EFICIENTE: Zona Norte ( ZN) - Menor tiempo de entrega")
+    IO.puts(" ZONA MÁS LENTA: Zona Sur ( ZS) - Mayor tiempo de entrega")
+    IO.puts(" TOTAL PEDIDOS ENTREGADOS: #{@pedidos * 4} pedidos")
+  end
+end
+
+# Ejecutar el simulador
+RappiSimulador.main()
